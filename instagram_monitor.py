@@ -2111,6 +2111,8 @@ def create_web_dashboard_app():
                 hours, remainder = divmod(int(uptime_delta.total_seconds()), 3600)
                 minutes, seconds = divmod(remainder, 60)
                 data['uptime'] = f"{hours}h {minutes}m {seconds}s"
+                # Stable identifier for this launch, lets the UI raise the session safety warning once per run
+                data['run_id'] = str(int(data['start_time'].timestamp()))
 
             # Use consistent session data
             data['session'] = get_web_dashboard_session_data()

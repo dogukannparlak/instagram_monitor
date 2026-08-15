@@ -753,6 +753,9 @@
                 <button class="btn btn-danger" id="stop-all-btn" onclick="stopAllMonitoring()">
                     <span>⏹️</span> Stop All
                 </button>
+                <button class="btn btn-secondary" onclick="showModal('session-safety')" title="Session safety guidance">
+                    <span>⚠️</span> Session Safety
+                </button>
             </div>
 
             <div class="stats-grid">
@@ -1573,6 +1576,51 @@
         </div>
     </div>
 
+    <!-- Session Safety Warning Modal -->
+    <div class="modal-overlay" id="modal-session-safety">
+        <div class="modal" style="max-width: 660px; border-top: 4px solid #fbbf24;">
+            <div class="modal-header">
+                <h2 class="modal-title">⚠️ Session Safety</h2>
+                <button class="modal-close" onclick="dismissSessionSafety()">&times;</button>
+            </div>
+            <div class="modal-body" style="max-height: 65vh; overflow: auto; line-height: 1.6; color: #ccc;">
+                <p style="margin: 0 0 14px;">
+                    This tool reuses the Instagram session imported from your browser. Instagram binds a session to the
+                    client that created it, so the same session arriving from two different clients can look like a
+                    hijacked login.
+                </p>
+
+                <p style="margin: 0 0 6px;"><b>While the monitor is running:</b></p>
+                <ul style="margin: 0 0 14px; padding-left: 20px;">
+                    <li><b>Do not browse Instagram in the browser the session came from.</b> Simultaneous activity is the
+                        most common trigger for a flagged account.</li>
+                    <li>Use the Instagram mobile app instead - it holds its own separate session and is unaffected.</li>
+                    <li>Consider clearing Instagram cookies in that browser. This tool keeps its own copy of the session
+                        and keeps working.</li>
+                    <li>Avoid running several instances at once or hammering <b>Recheck</b>, which invites rate limiting.</li>
+                </ul>
+
+                <p style="margin: 0 0 6px;"><b>What can go wrong:</b></p>
+                <ul style="margin: 0 0 14px; padding-left: 20px;">
+                    <li>A "suspicious login" challenge on your next sign-in</li>
+                    <li>The saved session being invalidated, so it has to be imported again</li>
+                    <li>Temporary rate limiting or a shadowban on the monitored data</li>
+                </ul>
+
+                <p style="margin: 0;">
+                    <b>Anonymity:</b> opening a story on instagram.com marks you as a viewer. Use the locally downloaded
+                    media links in this dashboard to stay anonymous.
+                </p>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; flex-wrap: wrap;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #bbb; cursor: pointer;">
+                    <input type="checkbox" id="session-safety-dont-show"> Don't show this again
+                </label>
+                <button class="btn btn-primary" onclick="dismissSessionSafety()">I Understand</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast -->
     <div class="toast" id="toast">
         <span id="toast-message"></span>
@@ -1720,6 +1768,7 @@
                 console.log('Targets in response:', data.targets);
                 console.log('Targets count:', Object.keys(data.targets || {}).length);
                 updateDashboard(data);
+                maybeShowSessionSafety(data.run_id);
             } catch (err) {
                 console.error('Failed to fetch status:', err);
                 showToast('Failed to fetch status', 'error');
@@ -2423,6 +2472,34 @@
             } catch (err) {
                 showToast('Failed to trigger check', 'error');
             }
+        }
+
+        // Session safety warning: raised once per monitor run until the user opts out for good
+        const SESSION_SAFETY_ACK_KEY = 'igMonitorSessionSafetyAck';
+        const SESSION_SAFETY_RUN_KEY = 'igMonitorSessionSafetyRun';
+
+        // Shows the warning when this run has not raised it yet and the user has not permanently dismissed it
+        function maybeShowSessionSafety(runId) {
+            if (!runId) return;
+            try {
+                if (localStorage.getItem(SESSION_SAFETY_ACK_KEY) === '1') return;
+                if (localStorage.getItem(SESSION_SAFETY_RUN_KEY) === String(runId)) return;
+                localStorage.setItem(SESSION_SAFETY_RUN_KEY, String(runId));
+            } catch (err) {
+                // Storage can be blocked (private browsing); warn rather than stay silent
+            }
+            showModal('session-safety');
+        }
+
+        // Closes the warning, remembering the choice permanently when the opt-out box is ticked
+        function dismissSessionSafety() {
+            const optOut = document.getElementById('session-safety-dont-show');
+            try {
+                if (optOut && optOut.checked) localStorage.setItem(SESSION_SAFETY_ACK_KEY, '1');
+            } catch (err) {
+                // Without storage the warning simply reappears on the next run
+            }
+            hideModal('session-safety');
         }
 
         // Fetches and renders the offline follow relationship analysis for a target (mutual, not-following-back, fans)

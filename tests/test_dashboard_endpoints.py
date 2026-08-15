@@ -32,6 +32,18 @@ class TestDashboardStatus:
         assert data["targets"]["realuser"]["status"] == "Watching User1"
         assert "uptime" in data
 
+    # The run identifier lets the UI raise the session safety warning once per launch
+    def test_status_exposes_a_run_id_that_changes_per_launch(self, im_module, monkeypatch):
+        client = _dashboard_client(im_module, monkeypatch)
+        first_start = datetime.now() - timedelta(seconds=65)
+        monkeypatch.setattr(im_module, "WEB_DASHBOARD_DATA", {"targets": {}, "start_time": first_start})
+
+        first_run_id = client.get("/api/status").get_json()["run_id"]
+        assert first_run_id == str(int(first_start.timestamp()))
+        # A second launch reports a different id, so a dismissed warning reappears
+        monkeypatch.setattr(im_module, "WEB_DASHBOARD_DATA", {"targets": {}, "start_time": first_start + timedelta(seconds=30)})
+        assert client.get("/api/status").get_json()["run_id"] != first_run_id
+
 
 class TestDashboardSettings:
     # Settings GET reports whether an SMTP password is configured without exposing the secret
