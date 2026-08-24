@@ -211,3 +211,25 @@ tmp/
 # macOS metadata
 .DS_Store
 *.DS_Store
+
+# instagram_monitor: downloaded media (profile pics, stories, posts, reels)
+*.jpg
+*.jpeg
+*.png
+*.mp4
+*.webp
+# keep the repo's bundled placeholder image tracked
+!instagram_profile_pic_empty.jpg
+
+# instagram_monitor: instaloader session & cookie files ({username}.session, cookie exports)
+*.session
+*.cookie
+cookies.txt
+*cookies*.txt
+
+# instagram_monitor: generated config (also covered by *.conf above, kept explicit)
+instagram_monitor.conf
+
+# instagram_monitor: downloaded data (media, follower/following json, logs, csv) & local helper
+data/
+takip_analizi.py
