@@ -233,3 +233,6 @@ instagram_monitor.conf
 # instagram_monitor: downloaded data (media, follower/following json, logs, csv) & local helper
 data/
 takip_analizi.py
+
+# personal notes, not part of the upstream project
+portfolio.md
